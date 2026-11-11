@@ -5,7 +5,8 @@ import "vebinar22/internal/domain"
 // Внешний порт
 type CartProductRepository interface {
 	Get(cartProductId int) (*domain.CartProduct, error)
-	GetAll(cartId int) ([]domain.CartProduct, error)
+	GetAll() ([]domain.CartProduct, error)
+	GetByCartId(cartId int) ([]domain.CartProduct, error)
 	Create(cartProduct *domain.CartProduct) error
 	Set(cartProductId, count int) error
 	Delete(cartProductId int) error

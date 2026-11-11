@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"vebinar22/internal/ports"
@@ -19,11 +20,18 @@ func NewHttpApi(cartProductSvc ports.CartProductService) *HttpApi {
 }
 
 func (api *HttpApi) Register(mux *http.ServeMux) {
-	mux.HandleFunc("POST /cart/product", api.CreateProduct)
-	mux.HandleFunc("DELETE /cart/product", api.DeleteProduct)
-	mux.HandleFunc("PATCH /cart/product", api.ChangeCountProduct)
-	mux.HandleFunc("GET /cart/{id}/product", api.GetProductFromCart)
+	mux.HandleFunc("POST /cart/product", loghttp(api.CreateProduct))
+	mux.HandleFunc("DELETE /cart/product", loghttp(api.DeleteProduct))
+	mux.HandleFunc("PATCH /cart/product", loghttp(api.ChangeCountProduct))
+	mux.HandleFunc("GET /cart/{id}/product", loghttp(api.GetProductFromCart))
+}
 
+func loghttp(fu func(w http.ResponseWriter, r *http.Request)) func(w http.ResponseWriter, r *http.Request) {
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		slog.Info("HTTP", "Method", r.Method, "URL", r.URL.Path)
+		fu(w, r)
+	}
 }
 
 type createProductData struct {

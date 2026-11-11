@@ -1,22 +1,22 @@
-package domain
+package storage
 
 import (
 	"errors"
-	"fmt"
-	"vebinar22/internal/adapters/storage"
+	"vebinar22/internal/domain"
+	"vebinar22/pkg/storage"
 )
 
 type CartProductRepositoryImpl struct {
-	storage storage.JsonFileStorage[[]CartProduct]
+	storage storage.JsonFileStorage[[]domain.CartProduct]
 }
 
-func NewCartProductRepositoryImpl(storage storage.JsonFileStorage[[]CartProduct]) *CartProductRepositoryImpl {
+func NewCartProductRepositoryImpl(storage storage.JsonFileStorage[[]domain.CartProduct]) *CartProductRepositoryImpl {
 	return &CartProductRepositoryImpl{
 		storage: storage,
 	}
 }
 
-func (c CartProductRepositoryImpl) Get(cartProductId int) (*CartProduct, error) {
+func (c CartProductRepositoryImpl) Get(cartProductId int) (*domain.CartProduct, error) {
 	cartProducts, err := c.storage.Read()
 	if err != nil {
 		return nil, err
@@ -30,41 +30,40 @@ func (c CartProductRepositoryImpl) Get(cartProductId int) (*CartProduct, error) 
 	return nil, errors.New("Not found")
 }
 
-func (c CartProductRepositoryImpl) GetAll(cartId int) ([]CartProduct, error) {
-	cartProducts, err := c.storage.Read()
+func (c CartProductRepositoryImpl) GetByCartId(cartId int) ([]domain.CartProduct, error) {
+	cartProducts, err := c.GetAll()
 	if err != nil {
-		fmt.Println(err)
 		return nil, err
 	}
-	fmt.Println(cartProducts)
-	newCartProducts := []CartProduct{}
 
-	for _, cp := range *cartProducts {
+	newCartProducts := []domain.CartProduct{}
+
+	for _, cp := range cartProducts {
 		if cp.CartId == cartId {
 			newCartProducts = append(newCartProducts, cp)
 		}
-
 	}
-
 	return newCartProducts, nil
 }
 
-func (c CartProductRepositoryImpl) Create(cartProduct *CartProduct) error {
-	cartProducts, err := c.GetAll(cartProduct.CartId)
+func (c CartProductRepositoryImpl) GetAll() ([]domain.CartProduct, error) {
+	cartProducts, err := c.storage.Read()
+	if err != nil {
+		return nil, err
+	}
+
+	return *cartProducts, nil
+}
+
+func (c CartProductRepositoryImpl) Create(cartProduct *domain.CartProduct) error {
+	cartProducts, err := c.GetAll()
 	if err != nil {
 		return err
 	}
 
-	var newCartProducts []CartProduct
+	cartProducts = append(cartProducts, *cartProduct)
 
-	for _, cp := range cartProducts {
-		if cp.Id == cartProduct.Id {
-			newCartProducts = append(newCartProducts, *cartProduct)
-		}
-		newCartProducts = append(newCartProducts, cp)
-	}
-
-	err = c.storage.Write(newCartProducts)
+	err = c.storage.Write(cartProducts)
 	if err != nil {
 		return err
 	}
@@ -82,12 +81,12 @@ func (c CartProductRepositoryImpl) Set(cartProductId, count int) error {
 		return err
 	}
 
-	cartProducts, err := c.GetAll(cartProduct.CartId)
+	cartProducts, err := c.GetAll()
 	if err != nil {
 		return err
 	}
 
-	var newCartProducts []CartProduct
+	var newCartProducts []domain.CartProduct
 
 	for _, cp := range cartProducts {
 		if cp.Id == cartProduct.Id {
@@ -110,15 +109,15 @@ func (c CartProductRepositoryImpl) Delete(cartProductId int) error {
 	if err != nil {
 		return err
 	}
-	cartProducts, err := c.GetAll(cartProduct.CartId)
+	cartProducts, err := c.GetAll()
 	if err != nil {
 		return err
 	}
 
-	var newCartProducts []CartProduct
+	var newCartProducts []domain.CartProduct
 	for _, cp := range cartProducts {
 		if cp.Id == cartProduct.Id {
-			break
+			continue
 		}
 		newCartProducts = append(newCartProducts, cp)
 	}
