@@ -116,6 +116,7 @@ func (c CartProductRepositoryImpl) Delete(cartProductId int) error {
 
 	var newCartProducts []domain.CartProduct
 	for _, cp := range cartProducts {
+
 		if cp.Id == cartProduct.Id {
 			continue
 		}
