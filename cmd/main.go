@@ -1,17 +1,26 @@
 package main
 
 import (
+	"database/sql"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"vebinar22/internal/adapters/httpapi"
 	"vebinar22/internal/adapters/storage"
 	"vebinar22/internal/app"
-	"vebinar22/internal/domain"
-	storage2 "vebinar22/pkg/storage"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 func main() {
+
+	db, err := sql.Open("pgx", "user=postgres password=postgres host=localhost port=5434 dbname=vebinar22 sslmode=disable")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer db.Close()
 
 	slogHandler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{})
 
@@ -19,12 +28,16 @@ func main() {
 
 	slog.SetDefault(slog.New(slogHandler))
 
-	cartProductFileStorage := storage2.JsonFileStorage[[]domain.CartProduct]{
-		Path: "cart_products.json",
-	}
+	//cartProductFileStorage := storage2.JsonFileStorage[[]domain.CartProduct]{
+	//	Path: "cart_products.json",
+	//}
+	//
+	//cartProductRepo := storage.NewCartProductRepositoryImpl(
+	//	cartProductFileStorage,
+	//)
 
-	cartProductRepo := storage.NewCartProductRepositoryImpl(
-		cartProductFileStorage,
+	cartProductRepo := storage.NewCartProductDBRepositoryImpl(
+		db,
 	)
 
 	cartProductSvc := app.NewCartProductServiceImpl(
@@ -43,7 +56,7 @@ func main() {
 		cartProductSvc,
 	).Register(mux)
 
-	err := server.ListenAndServe()
+	err = server.ListenAndServe()
 	if err != nil {
 		slog.Error("Server no listen", err)
 		return

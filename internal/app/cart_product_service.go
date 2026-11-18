@@ -25,26 +25,9 @@ func (c CartProductServiceImpl) GetAll(cartId int) ([]domain.CartProduct, error)
 }
 
 func (c CartProductServiceImpl) Add(cartId, productId int) error {
-	all, err := c.cpRepo.GetByCartId(cartId)
-	if err != nil {
-		slog.Error("GetByCartId", err)
-		return err
-	}
-
-	for _, product := range all {
-		if product.ProductId == productId && product.CartId == cartId {
-			err = c.cpRepo.Set(product.Id, product.Count+1)
-			if err != nil {
-				slog.Error("Set", err)
-				return err
-			}
-			return nil
-		}
-	}
-
 	cp := domain.NewCartProduct(cartId, productId)
 
-	err = c.cpRepo.Create(cp)
+	err := c.cpRepo.Create(cp)
 	if err != nil {
 		slog.Error("Create", err)
 	}
@@ -60,9 +43,13 @@ func (c CartProductServiceImpl) Delete(cartProductId int) error {
 }
 
 func (c CartProductServiceImpl) ChangeCount(cartProductId, count int) error {
-	err := c.cpRepo.Set(cartProductId, count)
-	if err != nil {
+	if _, err := c.cpRepo.Get(cartProductId); err != nil {
+		slog.Error("Get", err)
+		return err
+	}
+
+	if err := c.cpRepo.Set(cartProductId, count); err != nil {
 		slog.Error("Set", err)
 	}
-	return err
+	return nil
 }

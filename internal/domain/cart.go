@@ -2,20 +2,8 @@ package domain
 
 import "errors"
 
-var (
-	cartId        int
-	cartProductId int
-)
-
 type Cart struct {
 	Id int `json:"id"`
-}
-
-func NewCart() *Cart {
-	cartId++
-	return &Cart{
-		Id: cartId,
-	}
 }
 
 type CartProduct struct {
@@ -34,9 +22,7 @@ func (cp *CartProduct) ChangeCount(count int) error {
 }
 
 func NewCartProduct(cartId, productId int) *CartProduct {
-	cartProductId++
 	return &CartProduct{
-		Id:        cartProductId,
 		ProductId: productId,
 		CartId:    cartId,
 		Count:     1,
