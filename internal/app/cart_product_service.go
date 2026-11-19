@@ -25,9 +25,18 @@ func (c CartProductServiceImpl) GetAll(cartId int) ([]domain.CartProduct, error)
 }
 
 func (c CartProductServiceImpl) Add(cartId, productId int) error {
-	cp := domain.NewCartProduct(cartId, productId)
+	cp, err := c.cpRepo.GetProductInCartByID(cartId, productId)
+	if cp != nil {
+		err = c.ChangeCount(cp.Id, cp.Count+1)
+		if err != nil {
+			slog.Error("Change Count", err)
+		}
+		return err
+	}
 
-	err := c.cpRepo.Create(cp)
+	cp = domain.NewCartProduct(cartId, productId)
+
+	err = c.cpRepo.Create(cp)
 	if err != nil {
 		slog.Error("Create", err)
 	}

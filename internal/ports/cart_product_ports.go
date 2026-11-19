@@ -10,6 +10,7 @@ type CartProductRepository interface {
 	Create(cartProduct *domain.CartProduct) error
 	Set(cartProductId, count int) error
 	Delete(cartProductId int) error
+	GetProductInCartByID(cartId int, productId int) (*domain.CartProduct, error)
 }
 
 // Внутренний порт
@@ -19,3 +20,6 @@ type CartProductService interface {
 	ChangeCount(cartProductId, count int) error
 	GetAll(cartId int) ([]domain.CartProduct, error)
 }
+
+// DI - Dependency Injection
+// Solid - (d) -> Dependency Inversion

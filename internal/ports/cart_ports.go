@@ -1,5 +1,5 @@
 package ports
 
-type CartService interface {
-	Create()
+type CartRepository interface {
+	Create(userId int) error
 }

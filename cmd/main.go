@@ -39,9 +39,20 @@ func main() {
 	cartProductRepo := storage.NewCartProductDBRepositoryImpl(
 		db,
 	)
+	userRepo := storage.NewUserDbRepository(
+		db,
+	)
+	cartRepo := storage.NewCartDbRepository(
+		db,
+	)
 
 	cartProductSvc := app.NewCartProductServiceImpl(
 		cartProductRepo,
+	)
+
+	userSvc := app.NewUserService(
+		cartRepo,
+		userRepo,
 	)
 
 	mux := http.NewServeMux()
@@ -52,8 +63,11 @@ func main() {
 		ErrorLog: logger,
 	}
 
-	httpapi.NewHttpApi(
+	httpapi.NewCartProductHandlers(
 		cartProductSvc,
+	).Register(mux)
+	httpapi.NewUserHandler(
+		userSvc,
 	).Register(mux)
 
 	err = server.ListenAndServe()

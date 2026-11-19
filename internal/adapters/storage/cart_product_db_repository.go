@@ -9,6 +9,14 @@ type CartProductDBRepositoryImpl struct {
 	db *sql.DB
 }
 
+func (c CartProductDBRepositoryImpl) GetProductInCartByID(cartId int, productId int) (*domain.CartProduct, error) {
+	cartProduct := domain.CartProduct{}
+	if err := c.db.QueryRow("select id, product_id, cart_id, count from cart_products where cart_id = $1 AND product_id = $2", cartId, productId).Scan(&cartProduct.Id, &cartProduct.ProductId, &cartProduct.CartId, &cartProduct.Count); err != nil {
+		return nil, err
+	}
+	return &cartProduct, nil
+}
+
 func (c CartProductDBRepositoryImpl) Get(cartProductId int) (*domain.CartProduct, error) {
 
 	cartProduct := domain.CartProduct{}
@@ -19,12 +27,13 @@ func (c CartProductDBRepositoryImpl) Get(cartProductId int) (*domain.CartProduct
 }
 
 func (c CartProductDBRepositoryImpl) GetAll() ([]domain.CartProduct, error) {
-	cartProducts := []domain.CartProduct{}
+
 	rows, err := c.db.Query("select id, product_id, cart_id, count from cart_products")
 	if err != nil {
 		return nil, err
 	}
 
+	cartProducts := []domain.CartProduct{}
 	for rows.Next() {
 		cartProduct := domain.CartProduct{}
 
@@ -57,7 +66,7 @@ func (c CartProductDBRepositoryImpl) GetByCartId(cartId int) ([]domain.CartProdu
 }
 
 func (c CartProductDBRepositoryImpl) Create(cartProduct *domain.CartProduct) error {
-	_, err := c.db.Exec("insert into cart_products (product_id, cart_id) values ( $1, $2)", cartProduct.ProductId, cartProduct.CartId)
+	_, err := c.db.Exec("insert into cart_products (product_id, cart_id) values ($1, $2)", cartProduct.ProductId, cartProduct.CartId)
 	return err
 }
 
@@ -76,3 +85,5 @@ func NewCartProductDBRepositoryImpl(db *sql.DB) *CartProductDBRepositoryImpl {
 		db: db,
 	}
 }
+
+// Внешний порт(Http) -> service -> repository -> Внутренний порт(Postgress, JSON FILE)

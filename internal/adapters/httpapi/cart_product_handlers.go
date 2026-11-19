@@ -3,35 +3,26 @@ package httpapi
 import (
 	"encoding/json"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"strconv"
 	"vebinar22/internal/ports"
 )
 
-type HttpApi struct {
+type CartProductHandlers struct {
 	cartProductSvc ports.CartProductService
 }
 
-func NewHttpApi(cartProductSvc ports.CartProductService) *HttpApi {
-	return &HttpApi{
+func NewCartProductHandlers(cartProductSvc ports.CartProductService) *CartProductHandlers {
+	return &CartProductHandlers{
 		cartProductSvc: cartProductSvc,
 	}
 }
 
-func (api *HttpApi) Register(mux *http.ServeMux) {
+func (api *CartProductHandlers) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /cart/product", loghttp(api.CreateProduct))
 	mux.HandleFunc("DELETE /cart/product", loghttp(api.DeleteProduct))
 	mux.HandleFunc("PATCH /cart/product", loghttp(api.ChangeCountProduct))
 	mux.HandleFunc("GET /cart/{id}/product", loghttp(api.GetProductFromCart))
-}
-
-func loghttp(fu func(w http.ResponseWriter, r *http.Request)) func(w http.ResponseWriter, r *http.Request) {
-
-	return func(w http.ResponseWriter, r *http.Request) {
-		slog.Info("HTTP", "Method", r.Method, "URL", r.URL.Path)
-		fu(w, r)
-	}
 }
 
 type createProductData struct {
@@ -48,7 +39,7 @@ type changeCountProductInCartData struct {
 	Count         int `json:"count"`
 }
 
-func (api *HttpApi) CreateProduct(w http.ResponseWriter, r *http.Request) {
+func (api *CartProductHandlers) CreateProduct(w http.ResponseWriter, r *http.Request) {
 	var cpd *createProductData
 	if err := json.NewDecoder(r.Body).Decode(&cpd); err != nil {
 		w.WriteHeader(http.StatusUnprocessableEntity)
@@ -64,7 +55,7 @@ func (api *HttpApi) CreateProduct(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
-func (api *HttpApi) DeleteProduct(w http.ResponseWriter, r *http.Request) {
+func (api *CartProductHandlers) DeleteProduct(w http.ResponseWriter, r *http.Request) {
 	var cpd *deleteProductFromCartData
 	if err := json.NewDecoder(r.Body).Decode(&cpd); err != nil {
 		w.WriteHeader(http.StatusUnprocessableEntity)
@@ -80,7 +71,7 @@ func (api *HttpApi) DeleteProduct(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
-func (api *HttpApi) ChangeCountProduct(w http.ResponseWriter, r *http.Request) {
+func (api *CartProductHandlers) ChangeCountProduct(w http.ResponseWriter, r *http.Request) {
 	var cpd *changeCountProductInCartData
 	if err := json.NewDecoder(r.Body).Decode(&cpd); err != nil {
 		w.WriteHeader(http.StatusUnprocessableEntity)
@@ -96,7 +87,7 @@ func (api *HttpApi) ChangeCountProduct(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
-func (api *HttpApi) GetProductFromCart(w http.ResponseWriter, r *http.Request) {
+func (api *CartProductHandlers) GetProductFromCart(w http.ResponseWriter, r *http.Request) {
 	fmt.Println(r.PathValue("id"))
 	cartId, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
