@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"vebinar22/internal/ports"
 )
 
@@ -19,16 +18,12 @@ func NewUserHandler(userSrv ports.UserService) *UserHandlers {
 }
 
 func (handler *UserHandlers) Register(mux *http.ServeMux) {
-	mux.HandleFunc("GET /profile", handler.profile)
-	mux.HandleFunc("POST /register", handler.register)
+	mux.Handle("GET /profile", logMiddleware(authMiddleware(http.HandlerFunc(handler.profile))))
 }
 
 func (handler *UserHandlers) profile(w http.ResponseWriter, r *http.Request) {
-	id := r.Header.Get("Authorization")
-
-	userId, err := strconv.Atoi(id)
+	userId, err := getAuth(r.Context())
 	if err != nil {
-		slog.Info("data decode", err)
 
 		w.WriteHeader(http.StatusBadRequest)
 		return
@@ -52,32 +47,4 @@ func (handler *UserHandlers) profile(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	w.Write(data)
-}
-
-type registerData struct {
-	Name     string `json:"name"`
-	Email    string `json:"email"`
-	Password string `json:"password"`
-}
-
-func (handler *UserHandlers) register(w http.ResponseWriter, r *http.Request) {
-
-	var data *registerData
-	err := json.NewDecoder(r.Body).Decode(&data)
-	if err != nil {
-		slog.Info("data decode", err)
-		return
-	}
-
-	err = handler.userSrv.Register(data.Name, data.Email, data.Password)
-
-	if err != nil {
-		slog.Info("service", err)
-
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
-
 }

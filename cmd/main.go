@@ -45,6 +45,9 @@ func main() {
 	cartRepo := storage.NewCartDbRepository(
 		db,
 	)
+	authRepo := storage.NewAuthDbRepository(
+		db,
+	)
 
 	cartProductSvc := app.NewCartProductServiceImpl(
 		cartProductRepo,
@@ -54,6 +57,7 @@ func main() {
 		cartRepo,
 		userRepo,
 	)
+	authSrv := app.NewAuthService(authRepo)
 
 	mux := http.NewServeMux()
 
@@ -68,6 +72,9 @@ func main() {
 	).Register(mux)
 	httpapi.NewUserHandler(
 		userSvc,
+	).Register(mux)
+	httpapi.NewAuthHandlers(
+		authSrv,
 	).Register(mux)
 
 	err = server.ListenAndServe()

@@ -17,15 +17,6 @@ func NewUserService(cartRepo ports.CartRepository, userRepo ports.UserRepository
 	}
 }
 
-func (u UserService) Register(name, email, password string) error {
-	id, err := u.userRepo.Create(name, email, password)
-	if err != nil {
-		return err
-	}
-	err = u.cartRepo.Create(int(*id))
-	return err
-}
-
 func (u UserService) GetUsers() (*[]domain.User, error) {
 	all, err := u.userRepo.GetAll()
 	return all, err

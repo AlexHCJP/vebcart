@@ -19,10 +19,10 @@ func NewCartProductHandlers(cartProductSvc ports.CartProductService) *CartProduc
 }
 
 func (api *CartProductHandlers) Register(mux *http.ServeMux) {
-	mux.HandleFunc("POST /cart/product", loghttp(api.CreateProduct))
-	mux.HandleFunc("DELETE /cart/product", loghttp(api.DeleteProduct))
-	mux.HandleFunc("PATCH /cart/product", loghttp(api.ChangeCountProduct))
-	mux.HandleFunc("GET /cart/{id}/product", loghttp(api.GetProductFromCart))
+	mux.Handle("POST /cart/product", logMiddleware(http.HandlerFunc(api.CreateProduct)))
+	mux.Handle("DELETE /cart/product", logMiddleware(http.HandlerFunc(api.DeleteProduct)))
+	mux.Handle("PATCH /cart/product", logMiddleware(http.HandlerFunc(api.ChangeCountProduct)))
+	mux.Handle("GET /cart/{id}/product", logMiddleware(http.HandlerFunc(api.GetProductFromCart)))
 }
 
 type createProductData struct {

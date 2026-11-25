@@ -15,14 +15,6 @@ func NewUserDbRepository(db *sql.DB) *UserDbRepository {
 	}
 }
 
-func (u UserDbRepository) Create(name, email, password string) (*int64, error) {
-	var id *int64
-
-	u.db.QueryRow("insert into users (name, email, password) values ($1, $2, $3) RETURNING id", name, email, password).Scan(&id)
-
-	return id, nil
-}
-
 func (u UserDbRepository) GetById(id int) (*domain.User, error) {
 	var user domain.User
 	if err := u.db.QueryRow("select id, name, email from users where id = $1", id).Scan(&user.Id, &user.Name, &user.Email); err != nil {
