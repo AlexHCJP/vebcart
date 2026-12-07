@@ -3,6 +3,7 @@ package storage
 import (
 	"database/sql"
 	"vebinar22/internal/domain"
+	"vebinar22/pkg/pagination"
 )
 
 type CartProductDBRepositoryImpl struct {
@@ -46,13 +47,13 @@ func (c CartProductDBRepositoryImpl) GetAll() ([]domain.CartProduct, error) {
 	return cartProducts, nil
 }
 
-func (c CartProductDBRepositoryImpl) GetByCartId(cartId int) ([]domain.CartProduct, error) {
-	cartProducts := []domain.CartProduct{}
-	rows, err := c.db.Query("select id, product_id, cart_id, count from cart_products where cart_id = $1", cartId)
+func (c CartProductDBRepositoryImpl) GetByCartId(cartId int, pp *pagination.OffsetPageParams) ([]domain.CartProduct, error) {
+	rows, err := c.db.Query("select id, product_id, cart_id, count from cart_products where cart_id = $1 limit $2 offset $3", cartId, pp.Limit, pp.Offset)
 	if err != nil {
 		return nil, err
 	}
 
+	cartProducts := make([]domain.CartProduct, 0, pp.Limit)
 	for rows.Next() {
 		cartProduct := domain.CartProduct{}
 

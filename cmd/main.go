@@ -9,6 +9,7 @@ import (
 	"vebinar22/internal/adapters/httpapi"
 	"vebinar22/internal/adapters/storage"
 	"vebinar22/internal/app"
+	"vebinar22/internal/ports"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
@@ -36,9 +37,6 @@ func main() {
 	//	cartProductFileStorage,
 	//)
 
-	cartProductRepo := storage.NewCartProductDBRepositoryImpl(
-		db,
-	)
 	userRepo := storage.NewUserDbRepository(
 		db,
 	)
@@ -50,7 +48,11 @@ func main() {
 	)
 
 	cartProductSvc := app.NewCartProductServiceImpl(
-		cartProductRepo,
+		func() ports.CartProductRepository {
+			return storage.NewCartProductDBRepositoryImpl(
+				db,
+			)
+		},
 	)
 
 	userSvc := app.NewUserService(
@@ -63,7 +65,7 @@ func main() {
 
 	server := http.Server{
 		Addr:     "localhost:9111",
-		Handler:  mux,
+		Handler:  httpapi.LogMiddleware(mux),
 		ErrorLog: logger,
 	}
 

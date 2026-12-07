@@ -4,20 +4,21 @@ import (
 	"log/slog"
 	"vebinar22/internal/domain"
 	"vebinar22/internal/ports"
+	"vebinar22/pkg/pagination"
 )
 
 type CartProductServiceImpl struct {
-	cpRepo ports.CartProductRepository
+	cpRepo func() ports.CartProductRepository
 }
 
-func NewCartProductServiceImpl(cpRepo ports.CartProductRepository) *CartProductServiceImpl {
+func NewCartProductServiceImpl(cpRepo func() ports.CartProductRepository) *CartProductServiceImpl {
 	return &CartProductServiceImpl{
 		cpRepo: cpRepo,
 	}
 }
 
-func (c CartProductServiceImpl) GetAll(cartId int) ([]domain.CartProduct, error) {
-	cartProducts, err := c.cpRepo.GetByCartId(cartId)
+func (c CartProductServiceImpl) GetAll(cartId int, params *pagination.OffsetPageParams) ([]domain.CartProduct, error) {
+	cartProducts, err := c.cpRepo().GetByCartId(cartId, params)
 	if err != nil {
 		slog.Error("GetByCartId", err)
 	}
@@ -25,7 +26,9 @@ func (c CartProductServiceImpl) GetAll(cartId int) ([]domain.CartProduct, error)
 }
 
 func (c CartProductServiceImpl) Add(cartId, productId int) error {
-	cp, err := c.cpRepo.GetProductInCartByID(cartId, productId)
+	repo := c.cpRepo()
+
+	cp, err := repo.GetProductInCartByID(cartId, productId)
 	if cp != nil {
 		err = c.ChangeCount(cp.Id, cp.Count+1)
 		if err != nil {
@@ -36,7 +39,7 @@ func (c CartProductServiceImpl) Add(cartId, productId int) error {
 
 	cp = domain.NewCartProduct(cartId, productId)
 
-	err = c.cpRepo.Create(cp)
+	err = repo.Create(cp)
 	if err != nil {
 		slog.Error("Create", err)
 	}
@@ -44,7 +47,7 @@ func (c CartProductServiceImpl) Add(cartId, productId int) error {
 }
 
 func (c CartProductServiceImpl) Delete(cartProductId int) error {
-	err := c.cpRepo.Delete(cartProductId)
+	err := c.cpRepo().Delete(cartProductId)
 	if err != nil {
 		slog.Error("Delete", "err", err)
 	}
@@ -52,12 +55,13 @@ func (c CartProductServiceImpl) Delete(cartProductId int) error {
 }
 
 func (c CartProductServiceImpl) ChangeCount(cartProductId, count int) error {
-	if _, err := c.cpRepo.Get(cartProductId); err != nil {
+	repo := c.cpRepo()
+	if _, err := repo.Get(cartProductId); err != nil {
 		slog.Error("Get", err)
 		return err
 	}
 
-	if err := c.cpRepo.Set(cartProductId, count); err != nil {
+	if err := repo.Set(cartProductId, count); err != nil {
 		slog.Error("Set", err)
 	}
 	return nil

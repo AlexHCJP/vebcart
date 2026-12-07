@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"vebinar22/internal/ports"
+	"vebinar22/pkg/response"
 )
 
 type AuthHandlers struct {
@@ -18,8 +19,8 @@ func NewAuthHandlers(authSrv ports.AuthService) *AuthHandlers {
 }
 
 func (api *AuthHandlers) Register(mux *http.ServeMux) {
-	mux.Handle("POST /register", logMiddleware(http.HandlerFunc(api.register)))
-	mux.Handle("POST /login", logMiddleware(http.HandlerFunc(api.login)))
+	mux.HandleFunc("POST /register", api.register)
+	mux.HandleFunc("POST /login", api.login)
 }
 
 type loginData struct {
@@ -27,12 +28,16 @@ type loginData struct {
 	Password string `json:"password"`
 }
 
+type logitResponse struct {
+	AccessToken string `json:"access_token"`
+}
+
 func (handler *AuthHandlers) login(w http.ResponseWriter, r *http.Request) {
 
 	var data *loginData
 	err := json.NewDecoder(r.Body).Decode(&data)
 	if err != nil {
-		slog.Info("data decode", err)
+		response.ErrorUnprocessable(w, nil)
 		return
 	}
 
@@ -40,14 +45,11 @@ func (handler *AuthHandlers) login(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		slog.Info("service", err)
-
-		w.WriteHeader(http.StatusBadRequest)
+		response.Error(w, http.StatusBadRequest, "can`t token create")
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte(token))
-
+	response.OK(w, logitResponse{token})
 }
 
 type registerData struct {
@@ -61,7 +63,7 @@ func (handler *AuthHandlers) register(w http.ResponseWriter, r *http.Request) {
 	var data *registerData
 	err := json.NewDecoder(r.Body).Decode(&data)
 	if err != nil {
-		slog.Info("data decode", err)
+		response.ErrorUnprocessable(w, nil)
 		return
 	}
 
@@ -70,10 +72,9 @@ func (handler *AuthHandlers) register(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		slog.Info("service", err)
 
-		w.WriteHeader(http.StatusBadRequest)
+		response.Error(w, http.StatusBadRequest, "can`t register")
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
-
+	response.OK(w, nil)
 }

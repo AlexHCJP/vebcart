@@ -3,9 +3,13 @@ package httpapi
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
+	"vebinar22/internal/domain"
 	"vebinar22/internal/ports"
+	"vebinar22/pkg/pagination"
+	"vebinar22/pkg/response"
 )
 
 type CartProductHandlers struct {
@@ -19,10 +23,10 @@ func NewCartProductHandlers(cartProductSvc ports.CartProductService) *CartProduc
 }
 
 func (api *CartProductHandlers) Register(mux *http.ServeMux) {
-	mux.Handle("POST /cart/product", logMiddleware(http.HandlerFunc(api.CreateProduct)))
-	mux.Handle("DELETE /cart/product", logMiddleware(http.HandlerFunc(api.DeleteProduct)))
-	mux.Handle("PATCH /cart/product", logMiddleware(http.HandlerFunc(api.ChangeCountProduct)))
-	mux.Handle("GET /cart/{id}/product", logMiddleware(http.HandlerFunc(api.GetProductFromCart)))
+	mux.HandleFunc("POST /cart/product", api.CreateProduct)
+	mux.HandleFunc("DELETE /cart/product", api.DeleteProduct)
+	mux.HandleFunc("PATCH /cart/product", api.ChangeCountProduct)
+	mux.HandleFunc("GET /cart/{id}/product", api.GetProductFromCart)
 }
 
 type createProductData struct {
@@ -91,24 +95,27 @@ func (api *CartProductHandlers) GetProductFromCart(w http.ResponseWriter, r *htt
 	fmt.Println(r.PathValue("id"))
 	cartId, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
-		w.WriteHeader(http.StatusUnprocessableEntity)
-		w.Write([]byte(err.Error()))
+		response.ErrorUnprocessable(w, nil)
 		return
 	}
 
-	cartProducts, err := api.cartProductSvc.GetAll(cartId)
+	pp, err := pagination.OffsetPageParamsParse(r)
 	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
+		slog.Info("paginated err", err)
+		response.ErrorUnprocessable(w, nil)
 		return
 	}
 
-	data, err := json.Marshal(cartProducts)
+	cartProducts, err := api.cartProductSvc.GetAll(cartId, pp)
 	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
+		response.Error(w, http.StatusBadRequest, "")
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
-	w.Write(data)
+	response.OK(w, getProductFromCartResponse{Products: cartProducts})
 	return
+}
+
+type getProductFromCartResponse struct {
+	Products []domain.CartProduct `json:"products"`
 }

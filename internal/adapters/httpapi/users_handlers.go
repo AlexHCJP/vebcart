@@ -18,7 +18,7 @@ func NewUserHandler(userSrv ports.UserService) *UserHandlers {
 }
 
 func (handler *UserHandlers) Register(mux *http.ServeMux) {
-	mux.Handle("GET /profile", logMiddleware(authMiddleware(http.HandlerFunc(handler.profile))))
+	mux.Handle("GET /profile", authMiddleware(http.HandlerFunc(handler.profile)))
 }
 
 func (handler *UserHandlers) profile(w http.ResponseWriter, r *http.Request) {

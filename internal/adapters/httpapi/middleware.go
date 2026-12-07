@@ -8,7 +8,7 @@ import (
 	"vebinar22/internal/domain"
 )
 
-func logMiddleware(next http.Handler) http.Handler {
+func LogMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		slog.Info("HTTP", "Method", r.Method, "URL", r.URL.Path)
 		next.ServeHTTP(w, r)
