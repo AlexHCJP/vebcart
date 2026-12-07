@@ -39,3 +39,42 @@ func getAuth(ctx context.Context) (int, error) {
 	}
 	return value, nil
 }
+
+type PermissionMiddleware struct {
+	next      http.Handler
+	typeUsers []string
+}
+
+func NewPermissionMiddleware(next http.Handler, typeUsers []string) *PermissionMiddleware {
+	return &PermissionMiddleware{
+		next:      next,
+		typeUsers: typeUsers,
+	}
+}
+
+func WithPermissionMiddleware(typeUsers []string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return NewPermissionMiddleware(next, typeUsers)
+	}
+}
+
+func (p PermissionMiddleware) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
+	typeUser := request.Header.Get("type")
+	for _, t := range p.typeUsers {
+		if t == typeUser {
+			p.next.ServeHTTP(writer, request)
+			return
+		}
+	}
+	writer.WriteHeader(http.StatusForbidden)
+	fmt.Fprint(writer, "Forbidden")
+}
+
+// Chain применяет middleware к обработчику. Первый в списке - внешний:
+// Chain(h, A, B) == A(B(h)), запрос проходит A -> B -> h.
+func Chain(h http.Handler, mws ...func(http.Handler) http.Handler) http.Handler {
+	for i := len(mws) - 1; i >= 0; i-- {
+		h = mws[i](h)
+	}
+	return h
+}
